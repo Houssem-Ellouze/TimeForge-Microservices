@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import tn.esprit.project_task.client.User;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -47,4 +48,7 @@ public class Task {
     private Project project;
     @DBRef
     private User assignedTo;
+
+
+
 }
