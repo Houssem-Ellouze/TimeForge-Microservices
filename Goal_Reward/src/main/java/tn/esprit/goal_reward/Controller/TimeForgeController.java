@@ -4,22 +4,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.goal_reward.Entity.Categorie;
-import tn.esprit.goal_reward.Entity.Goal;
+import tn.esprit.goal_reward.Entity.*;
+import tn.esprit.goal_reward.Repository.CategorieRuleRepository;
 
-import tn.esprit.goal_reward.Entity.Reward;
 import tn.esprit.goal_reward.FullGoalResponse;
 import tn.esprit.goal_reward.Repository.CategorieRepository;
 import tn.esprit.goal_reward.Repository.GoalRepository;
 import tn.esprit.goal_reward.Service.IService;
+import tn.esprit.goal_reward.Service.ServiceImp;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+
 @CrossOrigin(origins = "http://localhost:4200/")
 @RestController
 @RequestMapping("/goals")
@@ -29,9 +28,13 @@ public class TimeForgeController {
 
     @Autowired
     IService service;
+
+    @Autowired
+    private ServiceImp serviceImp;
     @Autowired
     private CategorieRepository categorieRepository;
-
+    @Autowired
+    CategorieRuleRepository categorieRuleRepository;
     @Autowired
     private GoalRepository goalRepository;
 
@@ -137,40 +140,32 @@ public class TimeForgeController {
         service.deleteCategorie(id);
     }
     @PostMapping("/ajouterGoalAvecNouvellesCategories")
-    public ResponseEntity<?> ajouterGoalAvecNouvellesCategories(@RequestBody Map<String, Object> payload) {
+    public ResponseEntity<?> ajouterGoalAvecCategorieEtRule(@RequestBody GoalCreationRequest request) {
         try {
-            ObjectMapper mapper = new ObjectMapper();
+            Goal goal = request.getGoal();
+            List<Categorie> categories = request.getCategories();
 
-            // Extraction et conversion du goal
-            Goal goal = mapper.convertValue(payload.get("goal"), Goal.class);
-
-            // Extraction et conversion des catégories
-            List<Categorie> categories = ((List<?>) payload.get("categories"))
-                    .stream()
-                    .map(cat -> mapper.convertValue(cat, Categorie.class))
-                    .toList();
-
-            // Sauvegarder les catégories
-            List<Categorie> savedCategories = categories.stream()
-                    .map(categorieRepository::save)
-                    .toList();
-
-            // Lier au goal
-            goal.setCategories(savedCategories);
-
-            // Calcul automatique de la endDate si nécessaire
-            if (goal.getStartDate() != null && goal.getEndDate() == null) {
-                goal.setEndDate(service.calculateEndDate(goal.getStartDate(), savedCategories));
-            }
-
-            // Sauvegarder le goal
-            Goal savedGoal = goalRepository.save(goal);
-
-            return ResponseEntity.ok(savedGoal);
-
+            Goal goalCree = service.ajouterGoalAvecNouvellesCategories(goal, categories);
+            return ResponseEntity.ok(goalCree);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Erreur : " + e.getMessage());
         }
+    }
+    @GetMapping("/estimerDateFin/{libelle}")
+    public ResponseEntity<Date> getEstimatedEndDate(@PathVariable String libelle) {
+        Categorie cat = new Categorie();
+        cat.setLibelle(libelle);
+        Date estimated = service.calculateSmartEndDate(new Date(), List.of(cat));
+        return ResponseEntity.ok(estimated);
+    }
+    @GetMapping("/estimerDureeJours/{libelle}")
+    public ResponseEntity<Long> getEstimatedDurationInDays(@PathVariable String libelle) {
+        long duration = service.getEstimatedDurationDays(libelle);
+        return ResponseEntity.ok(duration);
+    }
+    @GetMapping("/dashboard/stats")
+    public Map<String, Object> getDashboardStats() {
+        return serviceImp.getDashboardStats ();
     }
 
 }

@@ -12,6 +12,7 @@ import tn.esprit.project_task.service.ProjectEstimationService;
 import tn.esprit.project_task.service.ProjectImpl;
 import org.springframework.ui.Model;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -48,6 +49,11 @@ public class ProjectController {
     public Project updateProject(@RequestBody Project project) {
         return projectService.update(project);
     }
+    @GetMapping("/dashboard-stats")
+    public ResponseEntity<Map<String, Object>> getDashboardStats() {
+        return ResponseEntity.ok(projectService.getDashboardStats());
+    }
+
 
     @GetMapping("/{id}/tasks")
     public List<Task> getTasksByProject(@PathVariable String id) {
