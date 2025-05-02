@@ -5,9 +5,10 @@ import org.springframework.stereotype.Service;
 import tn.esprit.workspace_workflow.client.User;
 import tn.esprit.workspace_workflow.entity.Workflow;
 import tn.esprit.workspace_workflow.repository.WorkflowRepository;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -51,6 +52,17 @@ public class WorkflowService {
                         existingWorkflow.setCreator(updatedWorkflow.getCreator());
                     }
 
+                    if (updatedWorkflow.getFileName () != null) {
+                        existingWorkflow.setFileName(updatedWorkflow.getFileName());
+                    }
+
+                    if (updatedWorkflow.getStartDate () != null) {
+                        existingWorkflow.setStartDate(updatedWorkflow.getStartDate());
+                    }
+                    if (updatedWorkflow.getEndDate () != null) {
+                        existingWorkflow.setEndDate(updatedWorkflow.getEndDate());
+                    }
+
                     log.info("Workflow mis à jour : {}", existingWorkflow);
                     return workflowRepository.save(existingWorkflow);
                 })
@@ -86,5 +98,47 @@ public class WorkflowService {
         return exists ? "Valide" : "Non Valide";
     }
 
+
+    public Map<String, Object> getDashboardStats() {
+
+        List<Workflow> workflows = workflowRepository.findAll();
+
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM");
+
+        // Statistiques mensuelles : nombre de workflows par mois
+        Map<String, Long> workflowsPerMonth = workflows.stream()
+                .collect(Collectors.groupingBy(
+                        wf -> sdf.format(wf.getStartDate()),
+                        Collectors.counting()
+                ));
+
+        // Moyenne des étapes par mois
+        Map<String, Double> averageStepsPerMonth = workflows.stream()
+                .collect(Collectors.groupingBy(
+                        wf -> sdf.format(wf.getStartDate()),
+                        Collectors.averagingInt(wf -> wf.getSteps().size())
+                ));
+
+        // Répartition des workflows par taille (nombre d’étapes)
+        Map<String, Long> workflowsBySize = workflows.stream()
+                .collect(Collectors.groupingBy(
+                        wf -> {
+                            int size = wf.getSteps().size();
+                            if (size <= 3) return "Petit (<=3)";
+                            else if (size <= 6) return "Moyen (4-6)";
+                            else return "Grand (>6)";
+                        },
+                        Collectors.counting()
+                ));
+
+        // Compilation des stats
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("workflowsPerMonth", workflowsPerMonth);
+        stats.put("averageStepsPerMonth", averageStepsPerMonth);
+        stats.put("workflowsBySize", workflowsBySize);
+        stats.put("totalWorkflows", workflows.size());
+
+        return stats;
+    }
 
 }

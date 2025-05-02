@@ -1,20 +1,21 @@
 package tn.esprit.goal_reward.Service;
 
+import jakarta.annotation.PostConstruct;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
-import tn.esprit.goal_reward.Entity.Categorie;
-import tn.esprit.goal_reward.Entity.Goal;
-import tn.esprit.goal_reward.Entity.Reward;
+import tn.esprit.goal_reward.Entity.*;
 import tn.esprit.goal_reward.FullGoalResponse;
 import tn.esprit.goal_reward.Repository.CategorieRepository;
+import tn.esprit.goal_reward.Repository.CategorieRuleRepository;
 import tn.esprit.goal_reward.Repository.GoalRepository;
 import tn.esprit.goal_reward.Repository.RewardRepository;
 import tn.esprit.goal_reward.client.UserClient;
 
-import java.util.Calendar;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -24,6 +25,8 @@ public class ServiceImp implements IService {
     private UserClient userClient;
     private RewardRepository rewardRepository;
     private CategorieRepository categorieRepository;
+    private CategorieRuleRepository categorieRuleRepository;
+
     // Fonction existante pour ajouter un Goal
     public Goal ajouterGoal(Goal goal) {
         if (goal == null || goal.getTitle() == null || goal.getTitle().isEmpty()) {
@@ -36,68 +39,12 @@ public class ServiceImp implements IService {
 
         // Vérifie si la date de début est fournie et que la date de fin est absente
         if (goal.getStartDate() != null && goal.getEndDate() == null) {
-            goal.setEndDate(calculateEndDate(goal.getStartDate(), goal.getCategories()));
+            goal.setEndDate(calculateSmartEndDate(goal.getStartDate(), goal.getCategories()));
         }
         return goalRepository.save(goal);
     }
 
 
-
-    public Date calculateEndDate(Date startDate, List<Categorie> categories) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(startDate);
-
-        if (categories != null && !categories.isEmpty()) {
-            for (Categorie categorie : categories) {
-                String categoryName = categorie.getLibelle().toLowerCase();
-
-                switch (categoryName) {
-                    case "urgence":
-                        calendar.add(Calendar.HOUR, 12); // Tâches urgentes: 12 heures
-                        break;
-                    case "pomodoro":
-                        calendar.add(Calendar.MINUTE, 25); // Session Pomodoro: 25 min
-                        break;
-                    case "projet court":
-                        calendar.add(Calendar.DAY_OF_YEAR, 7); // 1 semaine
-                        break;
-                    case "projet moyen":
-                        calendar.add(Calendar.MONTH, 1); // 1 mois
-                        break;
-                    case "projet long":
-                        calendar.add(Calendar.MONTH, 6); // 6 mois
-                        break;
-                    case "objectif perseonnl":
-                        calendar.add(Calendar.MONTH, 3); // 3 mois
-                        break;
-                    case "objectif professionnel":
-                        calendar.add(Calendar.MONTH, 12); // 1 an
-                        break;
-                    case "santé":
-                        calendar.add(Calendar.DAY_OF_YEAR, 1); // Rappels santé: 1 jour
-                        break;
-                    case "collaboration":
-                        calendar.add(Calendar.DAY_OF_YEAR, 14); // Projets collaboratifs: 2 semaines
-                        break;
-                    case "apprentissage":
-                        calendar.add(Calendar.WEEK_OF_YEAR, 4); // Formation: 4 semaines
-                        break;
-                    case "milestone":
-                        calendar.add(Calendar.MONTH, 2); // Jalons projet: 2 mois
-                        break;
-                    case "analyse productivité":
-                        calendar.add(Calendar.DAY_OF_YEAR, 30); // Analyse mensuelle
-                        break;
-                    default:
-                        calendar.add(Calendar.DAY_OF_YEAR, 3); // Par défaut: 3 jours
-                }
-            }
-        } else {
-            calendar.add(Calendar.DAY_OF_YEAR, 1); // Durée par défaut si aucune catégorie: 1 jour
-        }
-
-        return calendar.getTime();
-    }
 
     public List<Goal> getGoals() {
         return goalRepository.findAll();
@@ -213,10 +160,126 @@ public class ServiceImp implements IService {
 
         // Calcul de la date de fin en fonction des catégories
         if (goal.getStartDate() != null && goal.getEndDate() == null) {
-            goal.setEndDate(calculateEndDate(goal.getStartDate(), categoriesToAssign));
+            goal.setEndDate(calculateSmartEndDate(goal.getStartDate(), categoriesToAssign));
         }
 
         return goalRepository.save(goal);
+    }
+    public Date calculateSmartEndDate(Date startDate, List<Categorie> categories) {
+        if (categories == null || categories.isEmpty()) {
+            Calendar defaultCal = Calendar.getInstance();
+            defaultCal.setTime(startDate);
+            defaultCal.add(Calendar.DAY_OF_YEAR, 3); // fallback par défaut
+            return defaultCal.getTime();
+        }
+
+        List<Goal> allGoals = goalRepository.findAll();
+        List<Long> durations = new ArrayList<>();
+
+        for (Categorie cat : categories) {
+            String libelle = cat.getLibelle().toLowerCase().trim();
+            for (Goal g : allGoals) {
+                if (g.getCategories() != null && g.getStartDate() != null && g.getEndDate() != null) {
+                    boolean hasSameLibelle = g.getCategories().stream()
+                            .anyMatch(c -> c.getLibelle().equalsIgnoreCase(libelle));
+                    if (hasSameLibelle) {
+                        long days = ChronoUnit.DAYS.between(
+                                g.getStartDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(),
+                                g.getEndDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+                        if (days >= 0) durations.add(days);
+                    }
+                }
+            }
+        }
+
+        long avgDays = durations.isEmpty() ? 3 : (long) durations.stream().mapToLong(d -> d).average().orElse(3);
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(startDate);
+        cal.add(Calendar.DAY_OF_YEAR, (int) avgDays);
+
+        return cal.getTime();
+    }
+    @Override
+    public Long getEstimatedDurationDays(String libelle) {
+        List<Goal> allGoals = goalRepository.findAll();
+        List<Long> durations = new ArrayList<>();
+
+        String target = libelle.trim().toLowerCase();
+
+        for (Goal goal : allGoals) {
+            if (goal.getStartDate() == null || goal.getEndDate() == null) continue;
+
+            List<Categorie> categories = goal.getCategories();
+            if (categories == null || categories.isEmpty()) continue;
+
+            boolean hasLibelle = categories.stream()
+                    .filter(c -> c.getLibelle() != null)
+                    .map(c -> c.getLibelle().trim().toLowerCase())
+                    .anyMatch(l -> l.equals(target));
+
+            if (hasLibelle) {
+                long days = ChronoUnit.DAYS.between(
+                        goal.getStartDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(),
+                        goal.getEndDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
+                );
+
+                durations.add(days);
+                System.out.println("📌 Goal: " + goal.getTitle() + " → " + days + " jours");
+            }
+        }
+
+        if (durations.size() < 3) {
+            System.out.println("⚠️ Pas assez de goals pour le libellé: " + libelle + " (trouvé " + durations.size() + ")");
+            return null;
+        }
+
+        double avg = durations.stream().mapToLong(Long::longValue).average().orElse(0);
+        long rounded = Math.round(avg);
+        System.out.println("✅ Moyenne réelle pour '" + libelle + "' = " + rounded + " jours");
+        return rounded;
+    }
+
+    public Map<String, Object> getDashboardStats() {
+        List<Goal> goals = goalRepository.findAll();
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM");
+
+        // Statistiques mensuelles : nombre de créations de goals par mois
+        Map<String, Long> goalsPerMonth = goals.stream()
+                .filter(g -> g.getStartDate() != null)
+                .collect( Collectors.groupingBy(
+                        g -> g.getStartDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate().format(formatter),
+                        Collectors.counting()
+                ));
+
+        // Moyenne des catégories par goal par mois
+        Map<String, Double> avgCategoriesPerMonth = goals.stream()
+                .filter(g -> g.getStartDate() != null)
+                .collect(Collectors.groupingBy(
+                        g -> g.getStartDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate().format(formatter),
+                        Collectors.averagingInt(g -> g.getCategories() != null ? g.getCategories().size() : 0)
+                ));
+
+        // Répartition des goals par taille de catégories
+        Map<String, Long> goalsBySize = goals.stream()
+                .collect(Collectors.groupingBy(
+                        g -> {
+                            int size = g.getCategories() != null ? g.getCategories().size() : 0;
+                            if (size <= 3) return "Petit (<=3)";
+                            else if (size <= 6) return "Moyen (4-6)";
+                            else return "Grand (>6)";
+                        },
+                        Collectors.counting()
+                ));
+
+        // Compilation des statistiques
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("goalsPerMonth", goalsPerMonth);
+        stats.put("avgCategoriesPerMonth", avgCategoriesPerMonth);
+        stats.put("goalsBySize", goalsBySize);
+        stats.put("totalGoals", goals.size());
+
+        return stats;
     }
 
 }

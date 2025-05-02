@@ -33,10 +33,11 @@ def load_models():
         logger.info("✅ Modèles chargés avec succès")
     except Exception as e:
         logger.error(f"❌ Erreur lors du chargement des modèles : {e}")
+        raise e  # Propager l'exception pour éviter le démarrage du serveur si un modèle est manquant
 
 load_models()
 
-# Nouvelle version stricte
+# Fonction stricte pour récupérer et nettoyer les champs
 def get_clean_string_field(data, field_name):
     if field_name not in data:
         raise ValueError(f"Le champ '{field_name}' est requis.")
@@ -49,7 +50,7 @@ def get_clean_string_field(data, field_name):
 
 @app.route("/home", methods=["GET"])
 def home():
-    return "🚀 API Flask de prédiction de workflow opérationnelle ! ✅ "
+    return "🚀 Operational Workflow Prediction Flask API is Up and Running! ✅"
 
 @app.route("/predict", methods=["POST"])
 def predict():
@@ -79,4 +80,4 @@ def predict():
         return jsonify({"error": "Erreur de prédiction", "details": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=8501)
