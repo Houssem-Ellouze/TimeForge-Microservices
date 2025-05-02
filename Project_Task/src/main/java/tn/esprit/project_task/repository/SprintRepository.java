@@ -7,4 +7,5 @@ import tn.esprit.project_task.entity.Sprint;
 @Repository
 
 public interface SprintRepository extends MongoRepository<Sprint, String> {
+
 }
