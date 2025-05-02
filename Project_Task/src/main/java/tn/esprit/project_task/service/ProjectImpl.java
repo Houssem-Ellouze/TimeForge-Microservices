@@ -10,7 +10,6 @@ import tn.esprit.project_task.entity.Project;
 import tn.esprit.project_task.entity.Task;
 import tn.esprit.project_task.repository.BoardRepository;
 import tn.esprit.project_task.repository.ProjectRepository;
-import tn.esprit.project_task.repository.TaskRepository;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -20,7 +19,6 @@ import java.util.stream.Collectors;
 public class ProjectImpl implements IService{
 
     private final BoardRepository boardRepository;
-    private final TaskRepository taskRepository;
     private ProjectRepository projectRepository;
     private UserClient userClient;
 
@@ -80,7 +78,7 @@ public class ProjectImpl implements IService{
                         .description ( "" )
                         .build());
 
-        var users = userClient.fundAllUsersByProjects(projet_id); // Corrigé ici
+        var users = userClient.fundAllUsersByProjects(projet_id);
 
         return FullProjectResponse.builder()
                 .title (project.getTitle ())

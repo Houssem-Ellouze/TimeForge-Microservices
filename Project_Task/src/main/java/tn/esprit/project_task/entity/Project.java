@@ -33,7 +33,6 @@ public class Project {
     @NotNull
     @Size(min = 10)
     private String description;
-//    private Boolean isAIGenerated = false;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date startDate = new Date();
@@ -43,7 +42,7 @@ public class Project {
     private Date endDate;
 
     private ProjectCategory category = ProjectCategory.DESIGN;
-    private boolean useAI = false;
+
     @DBRef
     private List<Task> tasks;
 

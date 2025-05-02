@@ -11,7 +11,7 @@ public interface IServiceTask {
     void deleteTask(String id_task);
     Optional<Task> getTaskById(String id_task);
     Task update(String id, Task task) ;
-    public List<Task> getTasksByColumnId(String columnId);
+    List<Task> getTasksByColumnId(String columnId);
 
 
 }
