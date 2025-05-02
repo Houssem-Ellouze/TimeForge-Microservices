@@ -15,6 +15,5 @@ public interface IService {
     Optional<Project> getProjectById(String id);
     Project update( Project project);
     List<Task> getTaskProjects(String id);
-
     List<Project> getProjectsNotInBoard();
 }

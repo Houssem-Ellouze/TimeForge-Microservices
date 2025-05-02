@@ -7,10 +7,8 @@ import tn.esprit.project_task.entity.Project;
 import tn.esprit.project_task.dto.ProjectEstimationRequest;
 import tn.esprit.project_task.entity.Task;
 import tn.esprit.project_task.repository.ProjectRepository;
-//import tn.esprit.project_task.service.AITaskEstimationService;
 import tn.esprit.project_task.service.ProjectEstimationService;
 import tn.esprit.project_task.service.ProjectImpl;
-import org.springframework.ui.Model;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,11 +18,11 @@ import java.util.Optional;
 //http://localhost:8400/timeforge/swagger-ui/index.html#/
 @AllArgsConstructor
 public class ProjectController {
-   // private final AITaskEstimationService aiService;
 
     private final ProjectImpl projectService;
     private final ProjectEstimationService estimationService;
-    //private final AITaskEstimationService aiEstimationService;
+    private ProjectRepository projectRepository;
+
     @GetMapping
     public List<Project> getAllProjects() {
         return projectService.getAllProjects();
@@ -81,11 +79,8 @@ public class ProjectController {
         return projectService.getProjectsNotInBoard();
     }
 
-//    @PostMapping("/estimateDescription")
-//    public Project createProjectWithEstimation(@RequestBody Project project) {
-//        List<Task> tasks = aiEstimationService.estimateTasksFromDescription(project.getDescription());
-//        project.setTasks(tasks);
-//        return projectService.createProject(project);
-//  }
+
+
+
 
     }
