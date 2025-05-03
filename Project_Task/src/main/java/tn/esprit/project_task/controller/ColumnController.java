@@ -57,18 +57,18 @@ public class ColumnController {
 
     }
 
-    /*@PutMapping("/addTaskToColumn")
+    @PutMapping("/addTaskToColumn")
     public Column addTaskToColumn(@RequestBody Column column) {
         return columnService.addTaskToColumn(column);
     }
 
-   /* @PutMapping("/move-task")
+    @PutMapping("/move-task")
     public Column moveTask(
             @RequestParam String taskId,
             @RequestParam String fromColumnId,
             @RequestParam String toColumnId
     ) {
         return columnService.moveTaskToColumn(taskId, fromColumnId, toColumnId);
-    }*/
+    }
 
 }
