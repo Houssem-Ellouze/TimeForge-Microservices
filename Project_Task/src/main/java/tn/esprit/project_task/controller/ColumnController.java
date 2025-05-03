@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/columns") // anciennement /projects
+@RequestMapping("/columns")
 @AllArgsConstructor
 public class ColumnController {
 
