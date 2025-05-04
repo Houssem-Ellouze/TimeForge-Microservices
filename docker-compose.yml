@@ -119,7 +119,7 @@ services:
   Workflow_ML:
       build: ./Workflow_ML
       ports:
-        - "8086:8086"  # Adjust port as needed
+        - "8501:8501"  # Adjust port as needed
       depends_on:
         - config-server
         - discovery
@@ -130,7 +130,7 @@ services:
   TimeForge_ML:
       build: ./TimeForge_ML
       ports:
-        - "8087:8087"  # Adjust port as needed
+        - "8600:8600"  # Adjust port as needed
       depends_on:
         - config-server
         - discovery
