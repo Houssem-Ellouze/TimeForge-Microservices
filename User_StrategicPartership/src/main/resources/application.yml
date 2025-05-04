@@ -39,13 +39,16 @@ paymee:
     token: ${PAYMEE_API_TOKEN:61934b9ebdcc105bc73be88da52b3fd5e9c920fb}
     redirect-timeout: 5000 # milliseconds
   urls:
-    return-url: ${FRONTEND_URL:http://localhost:4200}/payment/success
-    cancel-url: ${FRONTEND_URL:http://localhost:4200}/payment/cancel
-    webhook-url: ${BACKEND_URL:http://localhost:8080}/api/payments/webhook
+    return-url: ${FRONTEND_URL:http://localhost:4200}/timeforge/payment/success
+    cancel-url: ${FRONTEND_URL:http://localhost:4200}/timeforge/payment/cancel
+    webhook-url: ${BACKEND_URL:http://localhost:8100}/timeforge/api/payments/webhook
   test:
     phone: "11111111"
     password: "11111111"
-
+flouci:
+  app_token: "a1e1cfab-f9b8-47ae-8145-05ec72d950ad"
+  app_secret: "933d642f-9478-417d-b575-601b23e07105"
+  developer_tracking_id : "fdaae6d7-dd05-4cbc-8f0b-226476c1d920"
 
 logging:
   level:
