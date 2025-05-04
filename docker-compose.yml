@@ -115,6 +115,27 @@ services:
     networks:
       - timeforge-network
 
+    # Workflow_ML Service
+  Workflow_ML:
+      build: ./Workflow_ML
+      ports:
+        - "8086:8086"  # Adjust port as needed
+      depends_on:
+        - config-server
+        - discovery
+      networks:
+        - timeforge-network
+
+    # TimeForge_ML Service
+  TimeForge_ML:
+      build: ./TimeForge_ML
+      ports:
+        - "8087:8087"  # Adjust port as needed
+      depends_on:
+        - config-server
+        - discovery
+      networks:
+        - timeforge-network
 networks:
   timeforge-network:
     driver: bridge
