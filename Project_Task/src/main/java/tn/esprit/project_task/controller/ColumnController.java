@@ -55,7 +55,8 @@ public class ColumnController {
         return columnService.removeColumnFromBoard(column);
 
 
-    }@PutMapping("/addTaskToColumn")
+    }
+    @PutMapping("/addTaskToColumn")
     public Column addTaskToColumn(@RequestBody Column column) {
         return columnService.addTaskToColumn(column);
     }
