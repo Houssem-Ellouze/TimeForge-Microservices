@@ -91,5 +91,5 @@ def predict():
         return jsonify({"error": "Erreur interne", "details": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8600)
+    app.run(debug=True, port=5000)
 
