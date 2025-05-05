@@ -1,9 +1,8 @@
 package tn.esprit.notification_message_collaboration.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import tn.esprit.notification_message_collaboration.model.ChatType;
 import tn.esprit.notification_message_collaboration.model.Notification;
 import tn.esprit.notification_message_collaboration.repository.NotificationRepository;
 
@@ -12,35 +11,26 @@ import java.util.List;
 @Service
 public class NotificationService {
 
-    private final SimpMessagingTemplate messagingTemplate;
-
-    private NotificationRepository notificationRepository;
     @Autowired
-    public NotificationService(SimpMessagingTemplate messagingTemplate) {
-        this.messagingTemplate = messagingTemplate;
+    private NotificationRepository notificationRepository;
+
+    // Get all notifications for a specific user
+    public List<Notification> getAllNotificationsForUser(String userId) {
+        return notificationRepository.findByRecipient(userId); // Retrieve notifications for the specified user
     }
 
-    // Envoi de la notification à l'utilisateur
-    // Envoyer une notification (exemple avec WebSocket)
-    public void sendNotification(String userId, String message) {
-        Notification notification = new Notification();
-        notification.setUserId(userId);
-        notification.setMessage(message);
-        notification.setRead(false);
-        notificationRepository.save(notification);
-        // Logique pour envoyer la notification via WebSocket (ou autre)
+    // Get notifications for a specific group chat and user
+    public List<Notification> getGroupChatNotificationsForUser(String groupChatId, String userId) {
+        // First retrieve notifications for the group chat
+        List<Notification> groupChatNotifications = notificationRepository.findByChatContextId(groupChatId);
+        // Filter notifications to include only those for the specified user
+        return groupChatNotifications.stream()
+                .filter(notification -> notification.getRecipient().equals(userId))
+                .toList(); // Collect filtered notifications
     }
 
-    // Marquer une notification comme lue
-    public Notification markAsRead(String notificationId) {
-        Notification notification = notificationRepository.findById(notificationId).orElseThrow(() -> new RuntimeException("Notification not found"));
-        notification.setRead(true);
-        return notificationRepository.save(notification);
+    // Get all notifications of type Group for a specific user
+    public List<Notification> getGroupChatNotificationsForUser(String userId) {
+        return notificationRepository.findByRecipientAndChatType(userId, ChatType.GROUP);
     }
-    // Récupérer les notifications d'un utilisateur
-    public List<Notification> getNotifications(String userId) {
-        return notificationRepository.findByUserId(userId);
-    }
-
-
 }

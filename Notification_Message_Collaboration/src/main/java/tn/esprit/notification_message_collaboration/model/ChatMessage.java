@@ -1,9 +1,6 @@
 package tn.esprit.notification_message_collaboration.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -13,13 +10,15 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "messages")
-public class Message {
+@Getter
+@Setter
+@Document(collection = "groupChatMessages")
+public class ChatMessage {
     @Id
     private String id;
-    private String senderId;
-    private String receiverId;
+    private MessageType type;
     private String content;
-    private ChatMessageType type;
+    private String senderId;
     private LocalDateTime timestamp;
+    private String groupChatId;
 }
