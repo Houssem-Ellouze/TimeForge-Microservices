@@ -58,7 +58,7 @@ public class ColumnImpl implements IColumnService {
         column.setBoard(null);
         return columnRepository.save(column);
     }
-    @Override
+@Override
     public Column addTaskToColumn(Column column) {
         Column oldColumn = columnRepository.findById(column.get_id()).orElse(null);
         if (oldColumn == null) {
@@ -116,7 +116,6 @@ public class ColumnImpl implements IColumnService {
         columnRepository.save(fromColumn);
         return columnRepository.save(toColumn);
     }
-
 
 
 
