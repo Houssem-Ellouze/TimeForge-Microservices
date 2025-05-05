@@ -12,5 +12,6 @@ import java.util.Date;
 public class TaskEstimationRequest {
         private TaskPriority priority;
         private Date dueDate;
+        private boolean isCompleted;
 
 }

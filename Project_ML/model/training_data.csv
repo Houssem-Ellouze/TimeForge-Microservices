@@ -1,0 +1,49 @@
+project_title,task_description,project_description
+Digital Marketing Campaign for Q3 Description,define the target audience and campaign goals.,plan and execute a digital marketing campaign for the upcoming quarter.
+Digital Marketing Campaign for Q3 Description,design digital ad creatives for social media and websites.,plan and execute a digital marketing campaign for the upcoming quarter.
+Digital Marketing Campaign for Q3 Description,"set up and manage paid ads on facebook, instagram, and linkedin.",plan and execute a digital marketing campaign for the upcoming quarter.
+Build a New CRM System Description,gather and define the system requirements from stakeholders,a project to develop a customer relationship management system for small businesses.
+Build a New CRM System Description,design and create the database schema for the crm system.,a project to develop a customer relationship management system for small businesses.
+Build a New CRM System Description,develop the necessary api endpoints for user management.,a project to develop a customer relationship management system for small businesses.
+Research on Machine Learning Applications Description,conduct research on the applications of machine learning in various industries.,conduct research on the applications of machine learning in various industries.
+Research on Machine Learning Applications Description,collect data sets for the research study.,conduct research on the applications of machine learning in various industries.
+Research on Machine Learning Applications Description,perform data analysis using machine learning algorithms.,conduct research on the applications of machine learning in various industries.
+Redesign Website UI,sketch the main elements of the homepage layout.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,use figma to build detailed ui mockups.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,gather branding and communication guidelines.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,"integrate colors, fonts, and logos according to the brand.",refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,ensure ui adapts well on various mobile devices.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,add new form fields and redesign the section.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,organize usability testing with real users.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,apply the new design in the wordpress cms.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,solve visual and behavior issues in css/js.,refondre complètement l'interface du site vitrine de l'entreprise.
+Redesign Website UI,create a shared library of reusable ui components.,refondre complètement l'interface du site vitrine de l'entreprise.
+Mobile App for Task Tracking	,design and implement the login interface.,développement d'une application mobile de gestion de tâches pour android.
+Mobile App for Task Tracking	,use firebase auth to manage user sessions.,développement d'une application mobile de gestion de tâches pour android.
+Mobile App for Task Tracking	,"enable creating, updating, deleting, and viewing tasks.",développement d'une application mobile de gestion de tâches pour android.
+Mobile App for Task Tracking	,allow tasks to be moved between columns via drag & drop.,développement d'une application mobile de gestion de tâches pour android.
+Mobile App for Task Tracking	,notify users about updates to their tasks.,développement d'une application mobile de gestion de tâches pour android.
+Mobile App for Task Tracking	,show user productivity using charts.,développement d'une application mobile de gestion de tâches pour android.
+Mobile App for Task Tracking	,link the frontend with the spring boot backend.,développement d'une application mobile de gestion de tâches pour android.
+E-Learning Platform,implement course listing and details pages.,develop a full-stack e-learning application for online courses.
+E-Learning Platform,add jwt-based login and registration endpoints.,develop a full-stack e-learning application for online courses.
+Marketing Strategy 2025,design and plan posts for all platforms,create and deploy a new marketing campaign for q1 and q2.
+Marketing Strategy 2025,set up mailchimp automation.,create and deploy a new marketing campaign for q1 and q2.
+E-Learning Platform,design database schema,develop a full-stack e-learning application for online courses.
+Online Health Tracker,develop endpoints to record and fetch user health data.,build a system to track users' fitness and health metrics.
+Online Health Tracker,design mobile-responsive health dashboard.,build a system to track users' fitness and health metrics.
+Financial Dashboard App,"create models for transactions, budgets, and users.",develop a web app for real-time financial reporting.
+Financial Dashboard App,connect to external banking apis for real-time data.,develop a web app for real-time financial reporting.
+Financial Dashboard App,implement admin and regular user roles.,develop a web app for real-time financial reporting.
+Financial Dashboard App,build interactive dashboard components.,develop a web app for real-time financial reporting.
+Financial Dashboard App,generate pdf reports from transaction data.,develop a web app for real-time financial reporting.
+Remote Learning Toolkit,embed zoom and google meet into the platform.,toolset for teachers and students to manage online classes.
+Remote Learning Toolkit,allow students to upload assignments with deadlines,toolset for teachers and students to manage online classes.
+Remote Learning Toolkit,implement threaded discussion boards for each course.,toolset for teachers and students to manage online classes.
+Remote Learning Toolkit,mark and report attendance during virtual sessions.,toolset for teachers and students to manage online classes.
+Remote Learning Toolkit,overview page with class insights and student performance.,toolset for teachers and students to manage online classes.
+Architect Portfolio Website,create figma design for the homepage.,modern portfolio site to showcase architectural projects.
+Architect Portfolio Website,build responsive gallery for showcasing work.,modern portfolio site to showcase architectural projects.
+Architect Portfolio Website,integrate with headless cms for content updates.,modern portfolio site to showcase architectural projects.
+Architect Portfolio Website,"improve meta tags, sitemap, and page performance.",modern portfolio site to showcase architectural projects.
+Architect Portfolio Website,ensure full compatibility on mobile and tablet.,modern portfolio site to showcase architectural projects.
