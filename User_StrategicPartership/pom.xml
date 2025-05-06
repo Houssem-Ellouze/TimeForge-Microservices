@@ -25,6 +25,7 @@
 
     <dependencies>
         <!-- Spring Boot & JPA (if you use relational DB) -->
+
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-bootstrap</artifactId>
