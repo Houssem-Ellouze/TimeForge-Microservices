@@ -14,18 +14,6 @@ public class CallService {
         this.messagingTemplate = messagingTemplate;
     }
 
-    public void inviteToCall(String senderId, String receiverId) {
-        messagingTemplate.convertAndSend("/topic/calls/" + receiverId,
-                "Invitation d'appel de " + senderId);
-    }
 
-    public void acceptCall(String senderId, String receiverId) {
-        messagingTemplate.convertAndSend("/topic/calls/" + senderId,
-                "Appel accepté par " + receiverId);
-    }
 
-    public void rejectCall(String senderId, String receiverId) {
-        messagingTemplate.convertAndSend("/topic/calls/" + senderId,
-                "Appel rejeté par " + receiverId);
-    }
 }
