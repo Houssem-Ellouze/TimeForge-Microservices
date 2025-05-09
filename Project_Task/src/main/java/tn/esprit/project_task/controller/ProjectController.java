@@ -71,7 +71,7 @@ public class ProjectController {
         request.setDescription(project.getDescription());
         request.setStartDate(project.getStartDate());
         request.setEndDate(project.getEndDate());
-        request.setCategory(project.getCategory());
+        request.setCategory(project.getCategorytitle());
         return estimationService.estimateProject(request);
     }
 

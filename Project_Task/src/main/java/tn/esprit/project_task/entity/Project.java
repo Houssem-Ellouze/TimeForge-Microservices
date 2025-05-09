@@ -41,7 +41,7 @@ public class Project {
     @FutureOrPresent(message = "Due date must be in the present or future")
     private Date endDate;
 
-    private ProjectCategory category = ProjectCategory.DESIGN;
+    private ProjectCategory categorytitle = ProjectCategory.DESIGN;
 
     @DBRef
     private List<Task> tasks;
