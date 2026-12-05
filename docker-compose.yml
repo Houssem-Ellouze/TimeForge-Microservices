@@ -208,11 +208,26 @@ services:
       discovery:
         condition: service_healthy
 
-  # Interface de messagerie : nginx sert l'application Angular et relaie /api et /ws vers la passerelle.
-  collaboration-frontend:
-    build: ${COLLABORATION_DIR:-../timeforge-collaboration-service}/frontend
+  # Interface TimeForge (http://localhost:4200) : front principal de l'équipe sur "/", messagerie sur
+  # "/messages/", API par la passerelle. Une seule origine, une seule session Keycloak.
+  web:
+    build: ${FRONTEND_DIR:-../timeforge-frontend}
     ports:
       - "4200:8080"
+    environment:
+      GATEWAY_UPSTREAM: http://gateway:8222
+      MESSAGES_UPSTREAM: http://collaboration-frontend:8080
+    networks: [timeforge]
+    depends_on:
+      - gateway
+      - collaboration-frontend
+
+  # Messagerie (dépôt de collaboration), construite pour être servie sous /messages/ par "web".
+  collaboration-frontend:
+    build:
+      context: ${COLLABORATION_DIR:-../timeforge-collaboration-service}/frontend
+      args:
+        BASE_HREF: /messages/
     environment:
       API_UPSTREAM: http://gateway:8222
     networks: [timeforge]
