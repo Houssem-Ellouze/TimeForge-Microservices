@@ -9,3 +9,9 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/users}
+
+# Jetons Keycloak acceptés par /users/me (émetteur vu du navigateur, clés lues sur le réseau interne).
+security:
+  keycloak:
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/timeforge}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/timeforge/protocol/openid-connect/certs}

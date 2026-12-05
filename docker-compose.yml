@@ -23,6 +23,9 @@ x-platform-env: &platform-env
   ZIPKIN_URL: http://zipkin:9411/api/v2/spans
   USERS_URL: http://gateway:8222/users
   MONGODB_URI: mongodb://mongo:27017/timeforge?replicaSet=rs0
+  # Keycloak : émetteur vu du navigateur (claim "iss"), clés publiques lues sur le réseau Docker.
+  OIDC_ISSUER_URI: http://localhost:8180/realms/timeforge
+  OIDC_JWK_SET_URI: http://keycloak:8080/realms/timeforge/protocol/openid-connect/certs
 
 services:
   # --- Infrastructure -------------------------------------------------------------------------------
@@ -123,6 +126,8 @@ services:
       - "8222:8222"
     environment:
       <<: *platform-env
+      # Ancien login HS256 (déprécié) : même clé que le service Users, pour accepter ses jetons pendant la migration.
+      JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
 
   # --- Services métier de l'équipe ------------------------------------------------------------------
 

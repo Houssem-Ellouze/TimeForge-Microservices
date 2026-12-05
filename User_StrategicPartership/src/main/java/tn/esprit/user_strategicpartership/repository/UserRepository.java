@@ -21,6 +21,7 @@ public interface UserRepository extends MongoRepository<User, String> {
 
 
     Optional<User> findByEmail(String email);
+    Optional<User> findByKeycloakId(String keycloakId);
     Optional<User> findByResetToken(String resetToken);
 
     @Query("{ $or: [ " +

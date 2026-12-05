@@ -45,3 +45,13 @@ eureka:
     # La passerelle ne reçoit pas de trafic par Eureka, mais doit LIRE le registre pour résoudre lb://.
     register-with-eureka: false
     fetch-registry: true
+
+# Jetons acceptés à l'entrée (voir com.HE.gateway.security.SecurityConfig).
+security:
+  keycloak:
+    # Émetteur tel que le voit le navigateur (claim "iss") ; clés lues sur le réseau interne.
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/timeforge}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/timeforge/protocol/openid-connect/certs}
+  legacy-jwt:
+    # Ancien login HS256 (déprécié) : vide = refusé.
+    secret: ${JWT_SECRET:}
