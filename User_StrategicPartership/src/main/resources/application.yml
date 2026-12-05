@@ -8,35 +8,35 @@ spring:
       client:
         registration:
           google:
-            client-id: 474610756884-0lui56qp0jkv53rl45trhgpsqcc520p2.apps.googleusercontent.com
-            client-secret: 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
+            client-id: ${GOOGLE_CLIENT_ID:disabled}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
             scope:
               - email
               - profile
           github:
-            client-id: your-github-client-id
-            client-secret: your-github-client-secret
+            client-id: ${GITHUB_CLIENT_ID:disabled}
+            client-secret: ${GITHUB_CLIENT_SECRET:}
             scope:
               - user:email
               - read:user
 brevo:
-  api-key: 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
-  sender-email: hassenemansouri35@gmail.com
+  api-key: ${BREVO_API_KEY:}
+  sender-email: ${BREVO_SENDER_EMAIL:}
   sender-name: App
 
 frontend:
-  url: http://localhost:4200
+  url: ${FRONTEND_URL:http://localhost:4200}
 
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
 paymee:
   api:
     url: https://sandbox.paymee.tn/api/v2
-    token: ${PAYMEE_API_TOKEN:61934b9ebdcc105bc73be88da52b3fd5e9c920fb}
+    token: ${PAYMEE_API_TOKEN:}
     redirect-timeout: 5000 # milliseconds
   urls:
     return-url: ${FRONTEND_URL:http://localhost:4200}/timeforge/payment/success
@@ -44,14 +44,17 @@ paymee:
     webhook-url: ${BACKEND_URL:http://localhost:8100}/timeforge/api/payments/webhook
   test:
     phone: "11111111"
-    password: "11111111"
+    password: ${PAYMEE_TEST_PASSWORD:}
 flouci:
-  app_token: "a1e1cfab-f9b8-47ae-8145-05ec72d950ad"
-  app_secret: "933d642f-9478-417d-b575-601b23e07105"
-  developer_tracking_id : "fdaae6d7-dd05-4cbc-8f0b-226476c1d920"
+  app_token: ${FLOUCI_APP_TOKEN:}
+  app_secret: ${FLOUCI_APP_SECRET:}
+  developer_tracking_id: ${FLOUCI_DEVELOPER_TRACKING_ID:}
 
 logging:
   level:
     root: INFO
     org.springframework.web: DEBUG
     com.yourpackage: DEBUG
+
+jwt:
+  secret: ${JWT_SECRET}

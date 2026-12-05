@@ -1,144 +1,249 @@
-version: '3.8'
+# Plateforme TimeForge complète : services de l'équipe + service de collaboration (messagerie, appels).
+#   cp .env.example .env   (puis y générer les secrets)
+#   docker compose up -d --build
+# Entrée unique : la passerelle (http://localhost:8222) ; l'interface de messagerie : http://localhost:4200.
+# Les services métier ne publient aucun port : on les joint par la passerelle, qui les trouve via Eureka.
+# Le service de collaboration est un dépôt séparé, cloné à côté de celui-ci (COLLABORATION_DIR).
+
+x-java-service: &java-service
+  restart: on-failure
+  mem_limit: 512m
+  networks: [timeforge]
+  depends_on:
+    config-server:
+      condition: service_healthy
+    discovery:
+      condition: service_healthy
+
+x-platform-env: &platform-env
+  # Import obligatoire (pas "optional:") : sans sa configuration, un service doit échouer, pas démarrer
+  # sur le port 8080 sans base de données. restart: on-failure le relance quand le Config Server est prêt.
+  SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+  EUREKA_URL: http://discovery:8761/eureka
+  ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+  USERS_URL: http://gateway:8222/users
+  MONGODB_URI: mongodb://mongo:27017/timeforge?replicaSet=rs0
 
 services:
-  # MongoDB service
-  mongodb:
-    container_name: mongodb
-    image: mongo:latest
-    restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: example
-    ports:
-      - "27017:27017"
+  # --- Infrastructure -------------------------------------------------------------------------------
+
+  mongo:
+    image: mongo:8.0
+    # Replica set d'un seul nœud : requis par les transactions du service de collaboration (outbox).
+    # Pas de port publié : seuls les services du réseau Docker y accèdent.
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     volumes:
-      - mongo_data:/data/db
-    networks:
-      - timeforge-network
+      - mongo-data:/data/db
+    networks: [timeforge]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }"]
+      interval: 10s
+      timeout: 15s
+      start_period: 30s
+      retries: 10
 
-  # Zipkin for distributed tracing
-  zipkin:
-    container_name: zipkin
-    image: openzipkin/zipkin:latest
+  rabbitmq:
+    image: rabbitmq:4.1-management
     ports:
-      - "9411:9411"
-    networks:
-      - timeforge-network
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: timeforge
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Définir RABBITMQ_PASSWORD dans .env}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks: [timeforge]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
 
-  # Config Server
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm"]
+    mem_limit: 1g
+    ports:
+      - "8180:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Définir KEYCLOAK_ADMIN_PASSWORD dans .env}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Définir DEMO_USER_PASSWORD dans .env}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ${COLLABORATION_DIR:-../timeforge-collaboration-service}/keycloak:/opt/keycloak/data/import:ro
+    networks: [timeforge]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      retries: 30
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    ports:
+      - "127.0.0.1:9411:9411"
+    networks: [timeforge]
+
+  # --- Socle Spring Cloud ---------------------------------------------------------------------------
+
   config-server:
     build: ./config-server
-    ports:
-      - "8888:8888"
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-    networks:
-      - timeforge-network
+    restart: on-failure
+    mem_limit: 384m
+    networks: [timeforge]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 40s
+      retries: 10
 
-  # Eureka Discovery Server
   discovery:
     build: ./discovery
+    restart: on-failure
+    mem_limit: 384m
     ports:
-      - "8761:8761"
-    environment:
-      - EUREKA_SERVER=http://discovery:8761/eureka
-    networks:
-      - timeforge-network
+      - "127.0.0.1:8761:8761"   # tableau de bord Eureka, en local seulement
+    networks: [timeforge]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 40s
+      retries: 10
 
-  # Gateway service
   gateway:
+    <<: *java-service
     build: ./gateway
     ports:
       - "8222:8222"
-    depends_on:
-      - config-server
-      - discovery
     environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - CONFIG_SERVER_URL=http://config-server:8888
-      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery:8761/eureka
-    networks:
-      - timeforge-network
+      <<: *platform-env
 
-  # Workspace_Workflow Service
-  workspace-workflow:
-    build: ./Workspace_Workflow
-    ports:
-      - "8500:8500" # Adjust port as needed
-    depends_on:
-      - config-server
-      - discovery
-    networks:
-      - timeforge-network
+  # --- Services métier de l'équipe ------------------------------------------------------------------
 
-  # Project_Task Service
-  project-task:
-    build: ./Project_Task
-    ports:
-      - "8400:8400" # Adjust port as needed
-    depends_on:
-      - config-server
-      - discovery
-    networks:
-      - timeforge-network
-
-  # Goal_Reward Service
-  goal-reward:
-    build: ./Goal_Reward
-    ports:
-      - "8200:8200" # Adjust port as needed
-    depends_on:
-      - config-server
-      - discovery
-    networks:
-      - timeforge-network
-
-  # User_StrategicPartership Service
-  user-strategicpartership:
+  users:
+    <<: *java-service
     build: ./User_StrategicPartership
-    ports:
-      - "8100:8100" # Adjust port as needed
+    environment:
+      <<: *platform-env
+      MONGODB_URI: mongodb://mongo:27017/users?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-disabled}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+      PAYMEE_API_TOKEN: ${PAYMEE_API_TOKEN:-}
+      FLOUCI_APP_TOKEN: ${FLOUCI_APP_TOKEN:-}
+      FLOUCI_APP_SECRET: ${FLOUCI_APP_SECRET:-}
+
+  projects:
+    <<: *java-service
+    build: ./Project_Task
+    environment:
+      <<: *platform-env
+
+  goals:
+    <<: *java-service
+    build: ./Goal_Reward
+    environment:
+      <<: *platform-env
+
+  workspaces:
+    <<: *java-service
+    build: ./Workspace_Workflow
+    environment:
+      <<: *platform-env
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER:-}
+
+  # --- Collaboration (dépôt séparé) -----------------------------------------------------------------
+
+  collaboration-service:
+    build: ${COLLABORATION_DIR:-../timeforge-collaboration-service}
+    restart: on-failure
+    mem_limit: 768m
+    networks: [timeforge]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/timeforge_collaboration?replicaSet=rs0
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: timeforge
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Définir RABBITMQ_PASSWORD dans .env}
+      OIDC_ISSUER_URI: http://localhost:8180/realms/timeforge
+      OIDC_JWK_SET_URI: http://keycloak:8080/realms/timeforge/protocol/openid-connect/certs
+      ALLOWED_ORIGINS: http://localhost:4200
+      TURN_SECRET: ${TURN_SECRET:?Définir TURN_SECRET dans .env}
+      TURN_URLS: turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp
+      STUN_URLS: stun:localhost:3478
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery:8761/eureka
     depends_on:
-      - config-server
-      - discovery
-    networks:
-      - timeforge-network
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
 
-  # Notification_Message_Collaboration Service
-  notification-message-collaboration:
-    build: ./Notification_Message_Collaboration
+  # Interface de messagerie : nginx sert l'application Angular et relaie /api et /ws vers la passerelle.
+  collaboration-frontend:
+    build: ${COLLABORATION_DIR:-../timeforge-collaboration-service}/frontend
     ports:
-      - "8300:8300" # Adjust port as needed
+      - "4200:8080"
+    environment:
+      API_UPSTREAM: http://gateway:8222
+    networks: [timeforge]
     depends_on:
-      - config-server
-      - discovery
-    networks:
-      - timeforge-network
+      - gateway
 
-    # Workflow_ML Service
-  Workflow_ML:
-      build: ./Workflow_ML
-      ports:
-        - "8501:8501"  # Adjust port as needed
-      depends_on:
-        - config-server
-        - discovery
-      networks:
-        - timeforge-network
+  # Relais TURN/STUN des appels audio/vidéo (flux chiffrés de bout en bout : DTLS-SRTP).
+  coturn:
+    image: coturn/coturn:4.6
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    environment:
+      TURN_SECRET: ${TURN_SECRET:?Définir TURN_SECRET dans .env}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        exec turnserver -n --log-file=stdout --no-cli --fingerprint
+        --listening-port=3478 --min-port=49160 --max-port=49200
+        --realm=timeforge.local --use-auth-secret --static-auth-secret="$TURN_SECRET"
+        --external-ip=${TURN_EXTERNAL_IP:-127.0.0.1}
+        --no-tls --no-dtls --no-multicast-peers --stale-nonce=600
+        --user-quota=4 --total-quota=100
+        --denied-peer-ip=0.0.0.0-0.255.255.255
+        --denied-peer-ip=10.0.0.0-10.255.255.255
+        --denied-peer-ip=100.64.0.0-100.127.255.255
+        --denied-peer-ip=169.254.0.0-169.254.255.255
+        --denied-peer-ip=172.16.0.0-172.31.255.255
+        --denied-peer-ip=192.168.0.0-192.168.255.255
+    networks: [timeforge]
 
-    # TimeForge_ML Service
-  TimeForge_ML:
-      build: ./TimeForge_ML
-      ports:
-        - "8600:8600"  # Adjust port as needed
-      depends_on:
-        - config-server
-        - discovery
-      networks:
-        - timeforge-network
+  # --- Modèles ML (optionnels) : docker compose --profile ml up -d ----------------------------------
+
+  timeforge-ml:
+    profiles: [ml]
+    build: ./TimeForge_ML
+    networks: [timeforge]
+
+  workflow-ml:
+    profiles: [ml]
+    build: ./Workflow_ML
+    networks: [timeforge]
+
 networks:
-  timeforge-network:
-    driver: bridge
+  timeforge:
 
 volumes:
-  mongo_data:
+  mongo-data:
+  rabbitmq-data:

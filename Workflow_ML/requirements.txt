@@ -1,0 +1,5 @@
+flask>=3,<4
+flask-cors>=4,<6
+joblib
+scikit-learn
+gunicorn>=22

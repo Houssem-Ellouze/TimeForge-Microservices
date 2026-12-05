@@ -1,1 +1,8 @@
+# Secrets locaux (voir .env.example)
+.env
+# Artefacts de build et fichiers générés
+target/
+logs/
+zipkin.jar
 .idea/
+*.iml

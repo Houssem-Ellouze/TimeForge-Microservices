@@ -20,7 +20,7 @@ def load_models():
     global model, vectorizer
     try:
         base_path = Path(__file__).resolve().parent
-        model_path = base_path / "models" / "workflow_model.pkl"
+        model_path = base_path / "models" / "Workflow_model.pkl"
         vectorizer_path = base_path / "models" / "vectorizer.pkl"
 
         if not model_path.exists():
@@ -80,4 +80,4 @@ def predict():
         return jsonify({"error": "Erreur de prédiction", "details": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8501)
+    app.run(port=8501)  # dev local uniquement ; en conteneur : gunicorn
