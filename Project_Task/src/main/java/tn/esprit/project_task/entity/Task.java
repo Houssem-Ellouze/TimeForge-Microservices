@@ -45,6 +45,8 @@ public class Task {
     private List<String> history;
 
     @DBRef
+    // Sans ceci, Task -> Project -> tasks -> Task... : la réponse JSON tournait en boucle.
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties("tasks")
     private Project project;
     @DBRef
     private User assignedTo;

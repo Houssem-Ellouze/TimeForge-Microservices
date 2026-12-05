@@ -52,6 +52,14 @@ public class Project {
     @DBRef
     private List<User> members = new ArrayList<>();
 
+    // Identité Keycloak (claim "sub") du propriétaire et des membres : la même dans tous les services.
+    // Fixées par le serveur à partir du jeton, jamais lues dans le corps de la requête.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String ownerId;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Builder.Default
+    private java.util.Set<String> memberIds = new java.util.LinkedHashSet<>();
+
     public boolean inviteUser(User user) {
         if (this.owner != null && this.owner.isManager()) {
             if (user != null && !this.members.contains(user) && (user.isManager() || user.isEmployee())) {

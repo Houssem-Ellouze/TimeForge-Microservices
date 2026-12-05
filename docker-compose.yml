@@ -151,6 +151,17 @@ services:
     build: ./Project_Task
     environment:
       <<: *platform-env
+      # Publie project.*.v1 (canaux de discussion) et consomme les demandes de tâche venues du chat.
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: timeforge
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Définir RABBITMQ_PASSWORD dans .env}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   goals:
     <<: *java-service

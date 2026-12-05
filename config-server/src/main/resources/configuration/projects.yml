@@ -9,3 +9,27 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/timeforge}
+  # Bus d'événements de la plateforme : confirmations de publication et messages non routés signalés.
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        # Échec : 4 tentatives espacées, puis file des lettres mortes (pas de remise en file infinie).
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 4
+          initial-interval: 1s
+          multiplier: 2
+
+# Jetons Keycloak : identité de l'appelant (émetteur vu du navigateur, clés lues sur le réseau interne).
+security:
+  keycloak:
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/timeforge}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/timeforge/protocol/openid-connect/certs}
