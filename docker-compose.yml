@@ -1,7 +1,7 @@
 # Plateforme TimeForge complète : services de l'équipe + service de collaboration (messagerie, appels).
 #   cp .env.example .env   (puis y générer les secrets)
 #   docker compose up -d --build
-# Entrée unique : la passerelle (http://localhost:8222) ; l'interface de messagerie : http://localhost:4200.
+# Application : http://localhost:4200 (front, API par la passerelle, messagerie sous /messages/).
 # Les services métier ne publient aucun port : on les joint par la passerelle, qui les trouve via Eureka.
 # Le service de collaboration est un dépôt séparé, cloné à côté de celui-ci (COLLABORATION_DIR).
 
