@@ -10,6 +10,9 @@ import tn.esprit.project_task.entity.Task;
 import tn.esprit.project_task.repository.ProjectRepository;
 import tn.esprit.project_task.service.ProjectEstimationService;
 import tn.esprit.project_task.service.ProjectImpl;
+import tn.esprit.project_task.integration.ProjectMembership;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,6 +25,7 @@ public class ProjectController {
 
     private final ProjectImpl projectService;
     private final ProjectEstimationService estimationService;
+    private final ProjectMembership membership;
     private ProjectRepository projectRepository;
 
     @GetMapping
@@ -34,19 +38,35 @@ public class ProjectController {
         return projectService.getProjectById(id);
     }
 
+    /** Avec un jeton Keycloak, l'appelant devient propriétaire et un canal de discussion est créé. */
     @PostMapping("/create")
-    public Project createProject(@RequestBody Project project) {
-        return projectService.createProject(project);
+    public Project createProject(@RequestBody Project project, @AuthenticationPrincipal Jwt caller) {
+        return membership.create(project, callerId(caller));
     }
 
     @DeleteMapping("/{id}")
-    public void deleteProject(@PathVariable String id) {
-        projectService.deleteProject(id);
+    public void deleteProject(@PathVariable String id, @AuthenticationPrincipal Jwt caller) {
+        membership.delete(id, callerId(caller));
+    }
+
+    /** Membres par identifiant Keycloak (sub), réservé au propriétaire ; le canal du projet suit. */
+    @PostMapping("/{id}/members/{userId}")
+    public Project addMember(@PathVariable String id, @PathVariable String userId, @AuthenticationPrincipal Jwt caller) {
+        return membership.addMember(id, userId, callerId(caller));
+    }
+
+    @DeleteMapping("/{id}/members/{userId}")
+    public Project removeMember(@PathVariable String id, @PathVariable String userId, @AuthenticationPrincipal Jwt caller) {
+        return membership.removeMember(id, userId, callerId(caller));
+    }
+
+    private static String callerId(Jwt caller) {
+        return caller == null ? null : caller.getSubject();
     }
 
     @PutMapping("/update")
     public Project updateProject(@RequestBody Project project) {
-        return projectService.update(project);
+        return membership.update(project);
     }
     @GetMapping("/dashboard-stats")
     public ResponseEntity<Map<String, Object>> getDashboardStats() {

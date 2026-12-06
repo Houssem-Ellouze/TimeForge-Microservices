@@ -10,12 +10,20 @@ import java.util.function.Function;
 
 @Component
 public class JwtUtil {
-  private static final String SECRET_KEY = "your_512_bit_secret_your_512_bit_secret_your_512_bit_secret_123456";
+  /** Clé HS256 de l'ancien login (déprécié au profit de Keycloak) : vient de l'environnement, jamais du code. */
+  public JwtUtil(@org.springframework.beans.factory.annotation.Value("${jwt.secret}") String secretKey) {
+    if (secretKey.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 32) {
+      throw new IllegalStateException("jwt.secret doit faire au moins 32 octets");
+    }
+    this.secretKey = secretKey;
+  }
+
+  private final String secretKey;
   private static final long EXPIRATION_TIME = 86400000; // 1 day in milliseconds
   private static final long PASSWORD_RESET_EXPIRATION = 15 * 60 * 1000;
 
   private Key getSigningKey() {
-    return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+    return Keys.hmacShaKeyFor(secretKey.getBytes(java.nio.charset.StandardCharsets.UTF_8));
   }
 
   public String generateToken(String email) {

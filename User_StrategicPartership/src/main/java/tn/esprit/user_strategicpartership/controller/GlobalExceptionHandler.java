@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import tn.esprit.user_strategicpartership.dto.ErrorResponse;
 
+@lombok.extern.slf4j.Slf4j
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -35,10 +36,23 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponse> handleGlobalException(
       Exception ex, WebRequest request) {
 
+    // Exceptions qui portent déjà leur statut HTTP (route inconnue → 404, ResponseStatusException → 409…) :
+    // on garde ce statut au lieu de tout transformer en 500.
+    if (ex instanceof org.springframework.web.ErrorResponse error) {
+      int status = error.getStatusCode().value();
+      return ResponseEntity.status(status).body(new ErrorResponse(
+          status,
+          HttpStatus.valueOf(status).getReasonPhrase(),
+          error.getBody().getDetail(),
+          request.getDescription(false)));
+    }
+
+    // Le détail reste dans les journaux : renvoyé au client, il révélerait l'intérieur du service.
+    log.error("Erreur inattendue sur {}", request.getDescription(false), ex);
     ErrorResponse response = new ErrorResponse(
         HttpStatus.INTERNAL_SERVER_ERROR.value(),
         "Internal Server Error",
-        ex.getMessage(),
+        "Erreur interne",
         request.getDescription(false)
     );
 

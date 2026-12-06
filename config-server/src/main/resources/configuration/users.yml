@@ -1,46 +1,17 @@
-eureka:
-  instance:
-    hostname: localhost
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka
-
 server:
   port: 8100
   servlet:
     context-path: /timeforge
 
-
+spring:
   application:
-    name: users  # Correction du nom de l'application
-
-  # Configuration MongoDB
+    name: users
   data:
     mongodb:
-      uri: mongodb://localhost:27017/users
-      database: users
+      uri: ${MONGODB_URI:mongodb://localhost:27017/users}
 
-  # Niveau de log pour MongoDB
-  logging:
-    level:
-      org.springframework.data.mongodb.core: DEBUG
-  autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-    #  cloud:
-      #   compatibility-verifier:
-      #    enabled: false
-      #   zipkin:
-      #   base-url: http://localhost:9411
-      #   sleuth:
-        #        sampler:
-    #      probability: 1.0
-
-  # Configuration du serveur de l'application
-
-# Exclure l'autoconfiguration JDBC car on utilise MongoDB
-
-      # management:
-      #   tracing:
-      #      sampling:
-      #     probability: 0.0
-    #  enabled: false
+# Jetons Keycloak acceptés par /users/me (émetteur vu du navigateur, clés lues sur le réseau interne).
+security:
+  keycloak:
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/timeforge}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/timeforge/protocol/openid-connect/certs}

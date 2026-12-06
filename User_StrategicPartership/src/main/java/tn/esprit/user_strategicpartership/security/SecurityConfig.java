@@ -1,6 +1,12 @@
 package tn.esprit.user_strategicpartership.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -53,12 +59,15 @@ public class SecurityConfig {
   }
 
   @Bean
-  public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource) throws Exception {
+  public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource,
+      JwtDecoder keycloakJwtDecoder) throws Exception {
     http
         .csrf(AbstractHttpConfigurer::disable)
         .cors(cors -> cors.configurationSource(corsConfigurationSource))
         .authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+            // Identité Keycloak : avant la liste "/users/**" ouverte ci-dessous (la première règle qui correspond gagne).
+            .requestMatchers("/users/me").authenticated()
             .requestMatchers(
                 "/api/time-logs/**",
                 "/auth/reset-password",
@@ -89,6 +98,9 @@ public class SecurityConfig {
 //            )
 //            .successHandler(oauth2LoginSuccessHandler)
 //        )
+        .oauth2ResourceServer(oauth2 -> oauth2
+            .bearerTokenResolver(keycloakOnlyOnMe())
+            .jwt(jwt -> jwt.decoder(keycloakJwtDecoder)))
         .sessionManagement(session -> session
             .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         );
@@ -101,4 +113,22 @@ public class SecurityConfig {
 
 
 
+  /** Jetons Keycloak : signature vérifiée avec les clés publiques du realm, émetteur contrôlé. */
+  @Bean
+  public JwtDecoder keycloakJwtDecoder(
+      @Value("${security.keycloak.issuer-uri}") String issuer,
+      @Value("${security.keycloak.jwk-set-uri}") String jwkSetUri) {
+    NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+    decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+    return decoder;
+  }
+
+  /**
+   * Le jeton n'est lu que pour /users/me. Ailleurs, les clients de l'ancien login envoient un jeton HS256
+   * que Keycloak ne reconnaît pas : le lire transformerait des routes ouvertes en 401 pendant la migration.
+   */
+  private static BearerTokenResolver keycloakOnlyOnMe() {
+    DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
+    return request -> "/users/me".equals(request.getServletPath()) ? resolver.resolve(request) : null;
+  }
 }

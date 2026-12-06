@@ -1,59 +1,57 @@
+# Point d'entrée unique de la plateforme. Les URI lb:// sont résolues par Eureka (répartition de charge
+# côté client) : aucune adresse de service n'est écrite ici.
 spring:
   application:
     name: gateway
   cloud:
     gateway:
-      locator:
-        enabled: true
       routes:
+        # Services de l'équipe : ils servent sous /timeforge (server.servlet.context-path).
         - id: users
-          uri: http://localhost:8100
+          uri: lb://users
           predicates:
-            - Path=/users/**
-
+            - Path=/users/**,/auth/**,/api/partnerships/**,/api/blockchain/**,/api/time-logs/**,/api/payments/**
+          filters:
+            - PrefixPath=/timeforge
         - id: goals
-          uri: http://localhost:8200
+          uri: lb://goals
           predicates:
             - Path=/goals/**
-
-        - id: collaborations
-          uri: http://localhost:8300
-          predicates:
-            - Path=/collaborations/**
-
+          filters:
+            - PrefixPath=/timeforge
         - id: projects
-          uri: http://localhost:8400
+          uri: lb://projects
           predicates:
-            - Path=/projects/**
-
+            - Path=/projects/**,/tasks/**,/boards/**,/columns/**
+          filters:
+            - PrefixPath=/timeforge
         - id: workspaces
-          uri: http://localhost:8500
+          uri: lb://workspaces
           predicates:
-            - Path=/workspaces/**
-
-        - id: keycloak
-          uri: http://localhost:8500
+            - Path=/workspaces/**,/workflows/**,/calendars/**,/appointments/**,/files/**,/api/sms/**
+          filters:
+            - PrefixPath=/timeforge
+        # Service de collaboration (messagerie, appels) : API REST et WebSocket STOMP.
+        # Le WebSocket passe aussi par la passerelle (en-tête Upgrade conservé par Spring Cloud Gateway).
+        - id: collaboration
+          uri: lb://collaboration-service
           predicates:
-            - Path=/workspaces/**
-
-  config:
-    import: optional:configserver:http://localhost:8888
+            - Path=/api/conversations/**,/api/calls/**,/api/notifications/**,/api/audit/**,/api/users/**,/api/presence/**,/api/search/**,/ws
+server:
+  port: 8222
 
 eureka:
-  instance:
-    hostname: localhost
   client:
+    # La passerelle ne reçoit pas de trafic par Eureka, mais doit LIRE le registre pour résoudre lb://.
     register-with-eureka: false
-    fetch-registry: false
-    service-url:
-      defaultZone: http://${eureka.instance.hostname}:8761/eureka/
+    fetch-registry: true
 
-logging:
-  level:
-    com.netflix.discovery: DEBUG
-    org.springframework.cloud.netflix.eureka: DEBUG
-
-management:
-  tracing:
-    sampling:
-      probability: 1.0
+# Jetons acceptés à l'entrée (voir com.HE.gateway.security.SecurityConfig).
+security:
+  keycloak:
+    # Émetteur tel que le voit le navigateur (claim "iss") ; clés lues sur le réseau interne.
+    issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/timeforge}
+    jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/timeforge/protocol/openid-connect/certs}
+  legacy-jwt:
+    # Ancien login HS256 (déprécié) : vide = refusé.
+    secret: ${JWT_SECRET:}

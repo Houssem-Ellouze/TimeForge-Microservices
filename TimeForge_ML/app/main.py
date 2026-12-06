@@ -80,4 +80,4 @@ def predict():
         return jsonify({"error": "Erreur de prédiction", "details": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8600)
+    app.run(port=8600)  # dev local uniquement ; en conteneur : gunicorn
